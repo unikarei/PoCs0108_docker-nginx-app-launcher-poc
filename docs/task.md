@@ -509,3 +509,9 @@ fallback name.
 
 Run focused backend tests for folder ordering and title generation, build the
 frontend, and verify the running API/frontend health endpoints.
+
+## Phase 26 独立バックアップと音声保存期限
+
+- [x] 26.1 0106を既存mainに統合し、Windows用ファイル名と単独Composeを検証する。
+- [x] 26.2 音声・キーの除外、30日経過した音声の定期削除をテストする。
+- [x] 26.3 親の追跡対象を分離し、正式登録分の状態確認・push・復元を検証する。

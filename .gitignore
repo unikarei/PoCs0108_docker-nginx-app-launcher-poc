@@ -33,3 +33,16 @@ Thumbs.db
 
 # Local operational notes (may contain credentials)
 local-notes/
+
+# Independent applications. Keep the existing launcher test fixtures.
+/apps/*
+!/apps/app[1-5]/
+/backups/
+*.dump
+*.sql
+*.bak.*
+*.webm
+*.mp3
+*.m4a
+*.wav
+**/audio_files/

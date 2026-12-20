@@ -325,3 +325,19 @@ The individual options are `--skip-init`, `--skip-manager`,
 `--skip-database`, `--no-build`, `--skip-status`, and `--skip-worker-check`.
 The database skip option is forwarded to `run32_docker_start_detached`; direct
 invocation of `run32` still starts the database unless explicitly skipped.
+
+## 独立リポジトリと音声管理
+
+config/apps.json の source_directory を config/repositories.json の app_id と照合する。
+管理用のホストスクリプトで各 Git ルートと origin を検証し、状態確認・通常 push・未取得アプリの clone を行う。
+親は実アプリを追跡せず、既存テスト用ディレクトリは維持する。起動前に復元し、秘密情報は各端末で設定する。
+0106 は単独用 Compose と Launcher 用 Compose を分け、共通の Celery ワーカーが専用 audio_files 内の期限切れ音声を掃除する。
+過去の Git 履歴は書き換えない。
+
+### 復元と日常運用
+
+- 新規端末では親を clone してから、ルートで Python 3.9 以降の `python3 scripts/run60_repositories.py restore` を実行する。既存フォルダは上書きしない。0106の .env.example から .env を作り、キー等を端末で設定してから起動する。DB の移行は別作業。
+- 旧版からの更新では先にローカル変更と必要なDBダンプを別の安全な場所へ退避する。旧親で追跡していた0106ファイルは pull で削除され得る。既存フォルダに未追跡ファイルが残る場合は退避後に restore する。
+- `python3 scripts/run60_repositories.py status` で各作業ツリーを確認する。各ルートで対象ファイルを選び commit 後、`python3 scripts/run60_repositories.py push` で main を順次送る。未コミット変更は送らない。失敗時は各 origin を確認する。
+- 正式登録時は apps/ 以下のアプリのルートを独立した Git リポジトリとし、main と HTTPS origin を設定する。Launcher 登録後、config/repositories.json に同じ app_id と GitHub URL を追加する。登録画面だけではバックアップ対象にならない。各アプリの .gitignore で秘密情報と生成データを除外する。
+- Windows 単体版の起動手順は0106の README.md を参照する。定期削除はワーカー稼働中に24時間ごと、停止中の期限超過分は次回起動時に処理する。

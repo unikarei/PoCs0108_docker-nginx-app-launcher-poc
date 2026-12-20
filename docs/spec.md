@@ -360,3 +360,10 @@ field remains the effective transcript consumed by downstream processing.
     is persisted, and remains safely rendered after reload.
 14. All-services startup supports documented selective options while the
     no-argument command remains backward compatible.
+
+## FR-027 独立バックアップと音声保存期限
+
+- ランチャーと正式登録したアプリを別々の Git リポジトリに保存する。初期対象はランチャーと0106。app1〜5は既存のテスト資材のまま独立保存せず、Kindleは保留する。
+- 0106は指定済み GitHub main の履歴を維持し、Windows Docker Desktop でも単独で起動可能にする。新規の正式アプリは登録時に独立した保存先を指定する。
+- APIキー・音声は保存対象外。SQLダンプ運用は保留し既存ファイルとDBは削除しない。
+- 0106の音声は更新後30日を期限とし、ワーカー起動時と以後毎日削除する。文字起こし結果は保持する。
