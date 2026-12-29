@@ -1,5 +1,18 @@
 # Task List: Reproducible Docker Nginx App Launcher PoC
 
+## Routing repair: sample application test buttons
+
+### [x] Task 20.1 Preserve endpoint paths through dynamic Nginx upstreams
+
+Fix single-service route generation to strip only the registered prefix and
+preserve the remaining path and query string. Verify generator regression tests,
+Nginx configuration, repository health scripts, and actual JSON bodies from each
+sample application's `/health` and `/api/test` routes.
+
+Verified: 18 Manager API tests passed; generated configuration was applied via
+Manager API; `nginx -t` and scripts run35/run40/run41/run42 passed. App1–App5
+health and test endpoints returned JSON with their expected status and messages.
+
 ## Task rules
 
 - `[ ]` means pending; `[x]` means verified complete.
@@ -349,7 +362,7 @@ valid; and the updated Python module compiles.
 ### [ ] Task 11.1 Add GPT-5 mini to proofreading and QA
 
 Add `gpt-5-mini` to backend validation and the Settings/Results selectors for
-proofreading and QA only. Preserve `gpt-4o-mini` as the default and omit
+proofreading and QA only. Use `gpt-5-mini` as the default and omit
 unsupported sampling parameters for GPT-5 mini.
 
 Verification: compile the changed Python modules and run the frontend build.
@@ -427,6 +440,18 @@ created job. Verify the routed POST reaches the API without redirect and that
 the frontend production build succeeds.
 
 ## Phase 15: Editable and highlighted Results tabs
+
+### [x] Task 15.5 ハイライト操作時の選択範囲を保持する
+
+Task 15.3 の不具合修正。ツールバーへフォーカスを移しても本文の選択範囲を
+復元して黄色ハイライト・太字を適用する。選択がない場合は案内を表示する。
+ブラウザーで表示・保存用マーカー・再表示を検証し、frontend をビルドする。
+
+検証済み: Chrome で選択後にツールバーへフォーカスを移し、ライブ選択を
+解除すると修正前は失敗、修正後は成功。`tests/editor-browser.cjs` で
+黄色表示、保存用マーカー、保存ボタン、保存値からの再表示、未選択時の案内を
+確認。Docker の frontend 本番ビルドと型チェック成功。
+利用者のブラウザー固有の操作と実データの保存・再読み込みは未確認。
 
 ### [ ] Task 15.1 Add the result-content editing contract
 
@@ -510,8 +535,103 @@ fallback name.
 Run focused backend tests for folder ordering and title generation, build the
 frontend, and verify the running API/frontend health endpoints.
 
+## Phase 19: Fresh-clone frontend build repair
+
+### [x] Task 19.1 Restore missing frontend libraries
+
+Restore the API client and browser settings modules required by existing UI
+imports. Exempt frontend source libraries from the Python `lib/` ignore rule.
+Keep requests under the configured API proxy and match existing backend routes.
+
+Verification: build the Launcher frontend Docker image, check that the restored
+files are not ignored, and exercise API request mapping and settings persistence.
+
+Verified: Launcher frontend Docker production build and TypeScript checks pass;
+`node --test tests/lib.test.cjs` passes both tests in the built image. Git lists
+both restored modules as untracked source files rather than ignored files.
+`run50_start_all.sh` completed successfully. Checks `run35`, `run40`, `run41`,
+`run42`, and `run43` passed; `/youtube/` returned HTTP 200 and its proxied
+API health check reported a healthy database, Redis, and Celery worker.
+
+## Phase 21: macOS login startup
+
+### [x] Task 21.1 Install and verify login startup
+
+Add a Docker readiness wrapper and install a per-user LaunchAgent. Validate
+shell/plist syntax, invoke through launchd, and check service health. Actual
+logout/login verification is left to the user to avoid interrupting work.
+
+Verified: shell syntax and plist lint passed; LaunchAgent bootstrap completed
+with exit code 0. Startup worker, Manager API, and routed app checks passed.
+A real logout/login and cold Docker startup remain to be checked by the user.
+
+## Phase 22: LLM のデフォルト変更
+
+### [x] Task 22.1 テキスト処理の既定モデルを GPT-5 mini にする
+
+Transcript の自動校正、文章修正、要点抽出、Q&A の UI・API・worker の
+既定値を `gpt-5-mini` に統一する。保存済みの選択と音声認識モデルは維持する。
+設定読み込み、API スキーマ、worker の既定値と frontend ビルドを検証する。
+
+検証済み: 設定/API クライアント 2 テスト、要点抽出関連 2 テスト、
+API リクエスト 5 種と worker 5 処理の既定値確認、本番ビルド・型チェック成功。
+更新後の run40・run41・run42・run43 と `/youtube/` HTTP 200 を確認。
+外部 LLM の実呼び出しは行っていない。
+
+## Phase 23: Worker 起動失敗の修正
+
+### [x] Task 23.1 Redis クライアントの依存不整合を解消
+
+Kombu が要求する redis-py 6.1.0 以上に依存設定を合わせる。共有設定を使う
+API・migration・worker を再ビルドし、pip check、run35/run40/run41/run42/run43、
+およびルーティングされた API health で復旧を確認する。
+
+検証済み: API・migration・worker の再ビルド成功。API/worker の pip check、
+run35/run40/run41/run42/run43 が成功。Worker コンテナは healthy、migration は
+終了コード 0、API health は database/redis と workers=1 の正常応答を確認。
+実際の動画処理と外部 LLM 呼び出しは未実施。
+
+## Phase 24: バッチからの自動要点抽出
+
+### [x] Task 24.1 Transcript 完成時に要点抽出を自動投入する
+
+字幕・音声の共通完了処理に要点抽出を追加し、既定モデル・プロンプトを保存する。
+自動校正との状態競合を避け、投入失敗を分離する。Results の自動取得を更新する。
+モックによる投入・失敗・状態保存のテスト、frontend ビルド、Docker の
+再ビルドと run35/run40/run41/run42/run43 で検証する。
+
+検証済み: 自動投入・投入失敗分離・成功/失敗/例外時の校正状態保護を含む
+関連13テスト成功。frontend 本番ビルド・型チェックと API/worker の
+再ビルド成功。更新をコンテナへ適用し、run35/run40/run41/run42/run43 成功、
+ルーティングされた API health で workers=1 を確認。実動画・外部 LLM は未実行。
+
+## Phase 25: Kindle2PDF Web アプリの追加
+
+### [x] Task 25.1 画像→PDF Web アプリを作成し Launcher に登録する
+
+FR-026 に従い `apps/0104_Kindle2PDF/web/` に Dockerfile・requirements・
+FastAPI ソースを作成する。Launcher の管理画面から `kindle2pdf` として登録し、
+run35/run40/run41 と `/kindle2pdf/`・`/kindle2pdf/health`・PDF 生成で検証する。
+
+検証済み: コンテナ単体で /health と PNG2枚→2ページ PDF を確認。Launcher 管理画面から
+kindle2pdf を登録・起動し、run35 で healthy、run40/run41 成功、
+/kindle2pdf/ HTTP 200、/kindle2pdf/health と /kindle2pdf/api/test の正常応答を確認。
+run40/run41 のチェック対象一覧には kindle2pdf は未追加。
+
 ## Phase 26 独立バックアップと音声保存期限
 
 - [x] 26.1 0106を既存mainに統合し、Windows用ファイル名と単独Composeを検証する。
 - [x] 26.2 音声・キーの除外、30日経過した音声の定期削除をテストする。
 - [x] 26.3 親の追跡対象を分離し、正式登録分の状態確認・push・復元を検証する。
+
+## Phase 27: 提供終了モデルによる文字起こし後処理の復旧
+
+### [x] Task 27.1 モデル移行と校正分割の修正
+
+提供終了した既定テキストモデルを後継に移行し、保存済み設定と待機タスクの
+互換性を保つ。字幕の分割を修正して文字欠落と過剰な API 呼び出しを防ぐ。
+設定移行、モデル引数、長文分割をテストし、frontend のビルドを確認する。
+
+検証済み: 関連 backend 25 テスト、frontend 設定 2 テスト、本番ビルド・型チェック、
+run35/run40/run41/run43 と /youtube/ HTTP 200。実 API は残高不足の 429 で
+完了せず、課金残高回復後の実動画確認が必要。run42 は Manager API 未応答。

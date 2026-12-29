@@ -550,3 +550,28 @@ scripts 配下の .bat と .sh を確認してください。
 処理を変更する場合も、コメント開始位置を可能な限りそろえてください。
 方式Bを維持し、LauncherにDocker socketをマウントしないでください。
 ```
+
+## macOS ログイン時の自動起動
+
+このMacでは `~/Library/LaunchAgents/com.ohide.multiapp-launcher.plist` を登録しています。
+ログイン時に `scripts/run52_macos_login_start.sh` が Docker Desktop を開き、
+Dockerの準備を最大10分待って `run50_start_all.sh --no-build` を実行します。
+初回セットアップとイメージのビルドが完了していることが前提です。
+ログイン前の起動やブラウザの自動表示は行いません。
+
+ログ: `.run/login-start.log` と `.run/login-start-error.log`。
+確認: `launchctl print gui/$(id -u)/com.ohide.multiapp-launcher`。
+再実行: `launchctl kickstart gui/$(id -u)/com.ohide.multiapp-launcher`。
+
+自動起動を解除する場合:
+
+```bash
+launchctl bootout gui/$(id -u) "$HOME/Library/LaunchAgents/com.ohide.multiapp-launcher.plist"
+rm "$HOME/Library/LaunchAgents/com.ohide.multiapp-launcher.plist"
+```
+
+解除しても稼働中のサービスや保存データは削除されません。
+通常の停止には `./scripts/run51_stop_all.sh` を使います。
+プロジェクトを移動した場合は、plist内の絶対パスを更新して再登録してください。
+
+方式の参考: [AppleのLaunchAgent説明](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)。

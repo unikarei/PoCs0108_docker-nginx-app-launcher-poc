@@ -59,6 +59,10 @@ def test_generate_refreshes_nginx_after_writing_routes(monkeypatch: pytest.Monke
     main._generate()                                                      # Generate artifacts and request a refresh.
 
     assert "location /app5/" in nginx_path.read_text(encoding="utf-8")  # Verify the public route is generated.
+    nginx = nginx_path.read_text(encoding="utf-8")
+    assert "rewrite ^/app5/(.*)$ /$1 break;" in nginx
+    assert "proxy_pass http://$app_upstream;" in nginx
+    assert "proxy_pass http://$app_upstream/;" not in nginx
     assert refreshed == [True]                                            # Verify Nginx is refreshed exactly once.
 
 

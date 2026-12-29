@@ -1,5 +1,10 @@
 # Architecture: Docker Nginx App Launcher PoC
 
+Single-service routes explicitly strip their registered prefix with `rewrite`
+before proxying to a dynamically resolved upstream. The variable-based
+`proxy_pass` must have no URI suffix, so `/app3/api/test` reaches `/api/test`
+and `/app3/health` reaches `/health`, with query parameters preserved.
+
 ## 1. System overview
 
 ```text
@@ -104,6 +109,10 @@ docker compose -f docker-compose.yml -f generated/docker-compose.apps.yml <fixed
 - Each page includes a Docker learning panel that distinguishes image from
   container.
 
+- `kindle2pdf` (source `apps/0104_Kindle2PDF/web/`) is a single-service app
+  that converts uploaded images to one PDF with Pillow and img2pdf. It holds
+  uploads only in memory for the request and has no screen or keyboard access.
+
 ### 2.5 Validated Compose bundles
 
 A bundle is one Launcher registration containing several generated services.
@@ -148,7 +157,9 @@ is called by the all-services startup script and waits for the routed health
 endpoint to report at least one worker.
 
 Proofreading and QA use the same OpenAI chat client and allow
-`gpt-4o-mini`, `gpt-4o`, or `gpt-5-mini`. The UI defaults to `gpt-4o-mini`;
+`gpt-4o-mini`, `gpt-4o`, or `gpt-5-mini`. The UI, API request schemas, and worker defaults use `gpt-5-mini` for
+correction, automatic proofreading, key-point extraction, and QA. Saved user
+model selections remain unchanged. Audio/STT retains `gpt-4o-mini-transcribe`;
 when `gpt-5-mini` is selected, requests omit the sampling-temperature option
 so the reasoning model receives only supported parameters.
 
@@ -326,6 +337,28 @@ The individual options are `--skip-init`, `--skip-manager`,
 The database skip option is forwarded to `run32_docker_start_detached`; direct
 invocation of `run32` still starts the database unless explicitly skipped.
 
+## macOS login agent
+
+A per-user LaunchAgent runs `scripts/run52_macos_login_start.sh` once at login.
+The script opens Docker Desktop, waits up to 10 minutes for Docker, and invokes
+run50 with `--no-build`. An explicit PATH supports GUI login environments.
+`AbandonProcessGroup` preserves the host Manager API after the startup wrapper
+exits. No KeepAlive is used, so manual shutdown remains effective until login.
+
+## Worker dependency compatibility
+
+The shared YouTube requirements pin redis-py to 6.1.0, satisfying the
+installed Kombu Redis transport minimum. API, migration, and worker images
+must be rebuilt together after changing these shared dependencies.
+
+## 自動要点抽出
+
+字幕・音声の共通完了処理で要点抽出レコードを pending として保存し、
+既定モデルとプロンプトで Celery に投入する。自動実行では要点抽出タスクの
+ジョブ全体の状態更新を無効にし、自動校正との状態競合を避ける。
+投入失敗は要点抽出レコードに記録し、自動校正の投入を続ける。
+Results は pending の要点抽出と、Transcript 処理中に始まる要点抽出をポーリングする。
+
 ## 独立リポジトリと音声管理
 
 config/apps.json の source_directory を config/repositories.json の app_id と照合する。
@@ -341,3 +374,9 @@ config/apps.json の source_directory を config/repositories.json の app_id �
 - `python3 scripts/run60_repositories.py status` で各作業ツリーを確認する。各ルートで対象ファイルを選び commit 後、`python3 scripts/run60_repositories.py push` で main を順次送る。未コミット変更は送らない。失敗時は各 origin を確認する。
 - 正式登録時は apps/ 以下のアプリのルートを独立した Git リポジトリとし、main と HTTPS origin を設定する。Launcher 登録後、config/repositories.json に同じ app_id と GitHub URL を追加する。登録画面だけではバックアップ対象にならない。各アプリの .gitignore で秘密情報と生成データを除外する。
 - Windows 単体版の起動手順は0106の README.md を参照する。定期削除はワーカー稼働中に24時間ごと、停止中の期限超過分は次回起動時に処理する。
+
+### 文字起こし後のモデル互換性
+
+自動校正・要点抽出および Q&A の既定テキストモデルは `gpt-6.1-terra`。
+旧 `gpt-5-mini` のブラウザー設定と待機中のタスク引数は互換値として移行する。
+校正時のチャンクは文字数上限内にまとめ、結合すると入力を再現できるようにする。

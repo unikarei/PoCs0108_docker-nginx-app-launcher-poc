@@ -192,7 +192,7 @@ leaving it pending.
 ### FR-015: Selectable proofreading and QA model
 
 Proofreading and transcript QA must support `gpt-4o-mini`, `gpt-4o`, and
-`gpt-5-mini`. The default remains `gpt-4o-mini` for cost control. The
+`gpt-5-mini`. The default is `gpt-5-mini` for automatic Transcript proofreading, correction, and QA. The
 transcription model selection is independent and must not include `gpt-5-mini`.
 
 ### FR-016: Two-stage YouTube transcript retrieval
@@ -226,7 +226,7 @@ available, is the only source text supplied to the extraction task. The
 selected model, edited prompt, result text, and creation time must be retained
 for the job. Failed extraction must show a clear error and must not erase the
 existing Transcript or Proofread result. Allowed models are `gpt-4o-mini`,
-`gpt-4o`, and `gpt-5-mini`; the default is `gpt-4o-mini`.
+`gpt-4o`, and `gpt-5-mini`; the default is `gpt-5-mini`.
 
 ### FR-018: Re-run failed transcription jobs
 
@@ -361,9 +361,39 @@ field remains the effective transcript consumed by downstream processing.
 14. All-services startup supports documented selective options while the
     no-argument command remains backward compatible.
 
+## macOS login startup
+
+On user login, start Docker Desktop, wait for Docker Engine readiness, then
+run the existing full startup with `--no-build`. Preserve database volumes.
+Write startup logs under `.run/` and allow removal of the login agent.
+
+### FR-025: Transcript 完成後の自動要点抽出
+
+バッチを含む新規 Transcript 処理が成功したら、字幕取得・音声認識のどちらでも、
+自動校正と並行して要点抽出を既定で実行する。モデルは `gpt-5-mini`、
+プロンプトは既存の詳細要点抽出プロンプトを使用する。要点抽出の待機・成功・
+失敗は専用レコードに保存し、校正のジョブ状態や Transcript を上書きしない。
+Results は自動要点抽出の結果を取得し、既存の手動再実行・プロンプト編集も維持する。
+
+### FR-026: Kindle2PDF 画像→PDF Web アプリ
+
+`apps/0104_Kindle2PDF/web/` に単体アプリを置き、Launcher から
+App ID `kindle2pdf`、ルート `/kindle2pdf/`、ポート `8000`、ヘルスチェック
+`/health` で登録する。FR-002 のエンドポイント契約と FR-011 の Docker 説明パネルを
+守り、加えて `POST /api/make-pdf` で利用者がアップロードした画像
+（PNG/JPEG、ファイル名順）を 1 つの PDF にまとめて返す。画面キャプチャ・
+ブラウザ自動操作・キー監視など元のデスクトップツールの機能はコンテナに含めない。
+元の `apps/0104_Kindle2PDF/Kindle2PDF/` は変更しない。
+
 ## FR-027 独立バックアップと音声保存期限
 
 - ランチャーと正式登録したアプリを別々の Git リポジトリに保存する。初期対象はランチャーと0106。app1〜5は既存のテスト資材のまま独立保存せず、Kindleは保留する。
 - 0106は指定済み GitHub main の履歴を維持し、Windows Docker Desktop でも単独で起動可能にする。新規の正式アプリは登録時に独立した保存先を指定する。
 - APIキー・音声は保存対象外。SQLダンプ運用は保留し既存ファイルとDBは削除しない。
 - 0106の音声は更新後30日を期限とし、ワーカー起動時と以後毎日削除する。文字起こし結果は保持する。
+
+### FR-028: 提供終了モデルからの復旧
+
+テキスト処理の既定モデルは `gpt-6.1-terra` とし、保存済みの提供終了した
+`gpt-5-mini` 設定は新しい既定値に移行する。字幕校正の分割は元の文字を
+欠落・追加せず、長文でも上限内のまとまりにする。処理失敗時も保存済み字幕を保持する。

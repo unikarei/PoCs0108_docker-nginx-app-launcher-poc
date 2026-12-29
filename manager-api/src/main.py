@@ -394,12 +394,12 @@ def _generate() -> None:
             routes.append(f"    location {api_route} {{\n        set $app_upstream {upstream}:{item['internal_port']};\n        proxy_pass http://$app_upstream;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }}")
             routes.append(f"    location {item['route_path']} {{\n        set $app_upstream {upstream}:{item['internal_port']};\n        rewrite ^{item['route_path']}(.*)$ /$1 break;\n        proxy_pass http://$app_upstream;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }}")
         else:
-            routes.append(f"    location {item['route_path']} {{\n        set $app_upstream {upstream}:{item['internal_port']};\n        proxy_pass http://$app_upstream/;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }}")
+            routes.append(f"    location {item['route_path']} {{\n        set $app_upstream {upstream}:{item['internal_port']};\n        rewrite ^{re.escape(item['route_path'])}(.*)$ /$1 break;\n        proxy_pass http://$app_upstream;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }}")
     compose = "# AUTO-GENERATED; DO NOT EDIT.\n" + yaml.safe_dump(
         {"services": services, **({"volumes": volumes} if volumes else {})}, sort_keys=False, allow_unicode=True
     )
     COMPOSE_OVERRIDE_PATH.write_text(compose, encoding="utf-8")
-    nginx = "# AUTO-GENERATED; DO NOT EDIT.\nserver {\n    listen 80;\n    server_name _;\n    location = / { return 302 /launcher/; }\n" + "\n".join(routes) + "\n}\n"
+    nginx = "# AUTO-GENERATED; DO NOT EDIT.\nserver {\n    listen 80;\n    server_name _;\n    absolute_redirect off;\n    location = / { return 302 /launcher/; }\n" + "\n".join(routes) + "\n}\n"
     NGINX_GENERATED_PATH.write_text(nginx, encoding="utf-8")
     _refresh_nginx()
 
