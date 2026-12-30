@@ -635,3 +635,18 @@ run40/run41 のチェック対象一覧には kindle2pdf は未追加。
 検証済み: 関連 backend 25 テスト、frontend 設定 2 テスト、本番ビルド・型チェック、
 run35/run40/run41/run43 と /youtube/ HTTP 200。実 API は残高不足の 429 で
 完了せず、課金残高回復後の実動画確認が必要。run42 は Manager API 未応答。
+
+## Phase 28 PSM
+- [x] 28.1 独立アプリのbundleと登録例を用意し、隔離したManager APIで生成、ルート、永続領域を検証する。
+  検証済み: test_psm.py の test_launcher で隔離した生成先、psm-web・psm-data、/psm/ の転送設定を確認。
+- [x] 28.2 Docker稼働環境でLauncher起動と再作成後の復元を確認し、run35/40/41/42と/psm/healthを検証する。
+
+  検証済み: check_launcher.py の隔離環境で登録・起動・/psm/health・再作成後の永続化を確認。run35、run42成功。run40、run41のLauncher成功、未登録のapp1〜4はERROR。
+
+- [x] 28.3 PSMのチャットは単体版で利用し、コンテナ版では無効となることを確認する。
+
+  検証済み: 単体版でチャット有効、check_launcher.pyの隔離環境で/psm/api/chatがenabled=false。保存・再作成後の復元も確認。
+
+- [x] 28.4 PSMの単体版保存先設定とLauncher版の固定設定を検証する。
+
+  検証済み: 単体版で保存先変更、隔離Launcher版で /data 固定・変更要求403を確認。

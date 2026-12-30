@@ -18,6 +18,8 @@ first, then implement the matching task.
 
 ## SDD workflow
 
+各タスク実行後は、CodexCLIによる評価、仕様書通りか確認、点数化と修正、再評価のループを最大3回回し、ユーザの手を煩わせることなく質を高めること。
+
 1. Identify the relevant unchecked task in `docs/task.md`.
 2. Make the smallest clear implementation needed for that task.
 3. Verify the change with focused checks appropriate to the files changed.

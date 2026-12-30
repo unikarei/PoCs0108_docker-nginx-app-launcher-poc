@@ -380,3 +380,10 @@ config/apps.json の source_directory を config/repositories.json の app_id �
 自動校正・要点抽出および Q&A の既定テキストモデルは `gpt-6.1-terra`。
 旧 `gpt-5-mini` のブラウザー設定と待機中のタスク引数は互換値として移行する。
 校正時のチャンクは文字数上限内にまとめ、結合すると入力を再現できるようにする。
+
+## PSM
+単一webのbundleをManager APIで検証し、psm-webへ接頭辞を除いたパスを転送する。psm-dataを /data にマウント。独立起動の127.0.0.1:8767と別領域。既存管理経路を使用する。
+
+PSMのチャットは単体版のループバック限定機能。Docker版にはCodexの認証情報やホスト操作権限を渡さない。
+
+PSMの保存先切替は単体版のローカル設定APIで行う。既存データのコピー検証後に切り替え、コンテナは従来の /data を使用する。

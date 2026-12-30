@@ -397,3 +397,10 @@ App ID `kindle2pdf`、ルート `/kindle2pdf/`、ポート `8000`、ヘルスチ
 テキスト処理の既定モデルは `gpt-6.1-terra` とし、保存済みの提供終了した
 `gpt-5-mini` 設定は新しい既定値に移行する。字幕校正の分割は元の文字を
 欠落・追加せず、長文でも上限内のまとまりにする。処理失敗時も保存済み字幕を保持する。
+
+## FR-029 Project Schedule Manager
+apps/0107_ProjectScheduleManager の独立アプリを任意登録する。ID psm、/psm/、bundle、web、内部8000、/health。FR-002、011、012を適用。データは専用の名前付きボリュームに保存。既存構成で自動登録せず、正式登録時はFR-027に従う。
+
+FR-029 追加。PSMのCodex CLIチャットは独立ローカル起動で利用可能。Launcher経由ではCLI実行を無効とする。
+
+FR-029 追加。PSMの保存先は単体版で変更できる。Launcher版は専用ボリュームに固定する。
